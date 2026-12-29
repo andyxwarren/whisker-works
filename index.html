@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Whisker Works</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Whisker Works"><meta name="theme-color" content="#8fd0f0">
+<link rel="stylesheet" href="style.css?v=756520f4a2">
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud" class="hide">
+  <button id="bHome" class="rnd" aria-label="Home"></button>
+  <div id="goals"><span class="st" id="st0"></span><span class="st" id="st1"></span><span class="st" id="st2"></span><span id="clock"></span></div>
+  <div id="helpers"><button id="bHint" class="rnd" aria-label="Show me how"></button><button id="bHelp" class="rnd" aria-label="Helper"></button></div>
+</div>
+<div id="pows" class="hide"></div>
+<div id="tray" class="hide"></div>
+<button id="bGo" class="big hide" aria-label="Go"></button>
+<div id="acts" class="hide"></div>
+<div id="runBtns" class="hide"><button id="bBuild" class="rnd" aria-label="Back to building"></button><button id="bRetry" class="rnd" aria-label="Try again"></button></div>
+<div id="win" class="panel hide"><div id="winStars"></div><div class="row"><button id="wBuild" class="rnd"></button><button id="wMenu" class="rnd"></button><button id="wNext" class="big"></button></div></div>
+<div id="titlePic"></div>
+<div id="menu" class="panel"><h1>Whisker Works</h1><div id="players"></div><div id="modes"></div><div id="worlds"></div><div id="levels"></div><button id="bSound" class="rnd" aria-label="Sound"></button><button id="bHow" class="rnd" aria-label="How to play"></button><button id="bSave" class="rnd" aria-label="Saved games"></button></div>
+<div id="saves" class="panel hide"><button id="sX" class="rnd x">✕</button><h1>Saved games</h1><div id="slots"></div><div class="row"><button id="sNew" class="txt">New game</button><button id="sOut" class="txt">Save to a file</button><button id="sIn" class="txt">Open a file</button></div><input id="sFile" type="file" accept=".json,application/json" hidden><p id="ver"></p></div>
+<div id="meet" class="panel hide"><div id="meetRows"></div><button id="meetOk" class="big"></button></div>
+<div id="how" class="panel hide"><button id="howX" class="rnd">✕</button><h1 id="howT"></h1><img id="howPic" alt=""><p id="howText"></p><div class="row"><button id="howBack" class="rnd"></button><div id="howDots"></div><button id="howNext" class="big"></button></div></div>
+<div id="hand" class="hide"><img src="art/finger.webp" alt=""></div>
+<button id="update" class="txt" hidden></button>
+<div id="turn"><div>&#8635;</div></div>
+<script src="lib/pixi.min.js?v=f049bd1ae2"></script><script src="lib/unsafe-eval.min.js?v=5bf66e219e"></script><script src="lib/planck.min.js?v=d8969bbbc6"></script>
+<script src="js/sim.js?v=f4ee639333"></script><script src="js/data.js?v=fd870d31a4"></script><script src="js/tuned.js?v=f4cc807283"></script><script src="js/levels.js?v=ddb56615e1"></script><script src="js/art.js?v=3558f218f5"></script><script src="js/sound.js?v=093c7e340d"></script><script src="js/main.js?v=cb099bc738"></script>
+<script>
+const Files = {"version":"1bf9ba","built":1798556395,"files":{"art/balloon.webp":"dc3d9fe589","art/bellows.webp":"e8c8518950","art/bin.webp":"50c549c71a","art/bottle.webp":"f649bd8af0","art/build.webp":"95888448ea","art/bush.webp":"68148bcde1","art/clock.webp":"2918fcb1ec","art/crate.webp":"127ab3f6b2","art/dryer.webp":"4985547128","art/dwarf-calm.webp":"d297fd25f3","art/dwarf-cheer.webp":"97a406cb57","art/dwarf-dizzy.webp":"a83e078816","art/dwarf-worried.webp":"bda1ac11b2","art/fan.webp":"3e7d27c3e5","art/fence.webp":"6450535493","art/finger.webp":"bbd3c364b5","art/flowers.webp":"0dd1423904","art/fluffy-calm.webp":"3b6916ea90","art/fluffy-cheer.webp":"b8adb5d7a0","art/fluffy-dizzy.webp":"01023486e4","art/fluffy-worried.webp":"d92d351866","art/frame.webp":"fe6f7b3c6f","art/gear.webp":"206be73541","art/ginger-calm.webp":"22e975c77b","art/ginger-cheer.webp":"43c24218e0","art/ginger-dizzy.webp":"7ecbb56a43","art/ginger-worried.webp":"c3446d350b","art/girder.webp":"8f1358f1f3","art/glove.webp":"ac29f09b49","art/glue.webp":"6a6fc5cf22","art/go.webp":"84bbbf3408","art/hamster-calm.webp":"057e11227c","art/hamster-cheer.webp":"d2dd8ff3f4","art/hamster-dizzy.webp":"158f77b3c3","art/hamster-worried.webp":"2ee0f773a7","art/help.webp":"cfb08cbc9e","art/home.webp":"b2a4967f9b","art/how/1.webp":"c30bf5a7b5","art/how/2.webp":"05be6c6761","art/how/3.webp":"ac18fe046c","art/how/4.webp":"9ed8abb182","art/how/5.webp":"b18910a6e1","art/how/6.webp":"63ccd71e4d","art/how/7.webp":"0c673b33df","art/how/8.webp":"7f344401d0","art/how/9.webp":"31e2e9e97f","art/jar.webp":"71f25724ed","art/junk/hills.webp":"b749291b8d","art/junk/sky.webp":"94c95b45e6","art/junk/soil.webp":"a7a225d2c6","art/junk/top.webp":"8219bbd5d6","art/junk-barrel.webp":"a2bc9cc1ce","art/junk-bath.webp":"5b67c8d764","art/junk-chair.webp":"9c0ea3a4ea","art/junk-cogs.webp":"be5072a2c4","art/junk-cone.webp":"e2546b1f86","art/junk-pallet.webp":"34e05b84d1","art/junk-signpost.webp":"4f0208a60a","art/junk-trolley.webp":"8ef341a7e0","art/junk-tyres.webp":"ef819c4a12","art/junk-washer.webp":"5ed25eea7a","art/lock.webp":"d0581a0e5b","art/magnet.webp":"04e2a8bbdb","art/meadow/hills.webp":"094d6126ed","art/meadow/sky.webp":"bb413c6f90","art/meadow/soil.webp":"81fa08aaf6","art/meadow/top.webp":"1645dec286","art/mole.webp":"2cc0304bbb","art/music.webp":"0ad4e6dff5","art/mute.webp":"b77adac9a2","art/panda-calm.webp":"662715216a","art/panda-cheer.webp":"cdd4930f69","art/panda-dizzy.webp":"e29b2432de","art/panda-worried.webp":"a32c46e7f9","art/popper.webp":"e13b947503","art/prop.webp":"5a87b802fe","art/pwheel.webp":"0c555645c5","art/retry.webp":"9b4e51e089","art/rock.webp":"04e92b86f1","art/rotor.webp":"2ab690ebb5","art/sandbag.webp":"b740e15f46","art/seed.webp":"5a86944836","art/sign.webp":"c5a3f057d9","art/sledge.webp":"980fb1b56f","art/snow/hills.webp":"7a43728c7b","art/snow/sky.webp":"1338059aa1","art/snow/soil.webp":"5c79ab6292","art/snow/top.webp":"75a85fc23b","art/snow-bush.webp":"b4bf7906ee","art/snow-fence.webp":"96b6703df7","art/snow-ice.webp":"2bb3ea2f4c","art/snow-igloo.webp":"29752cfcaf","art/snow-lamp.webp":"a1062b6d71","art/snow-logs.webp":"39b8a01dab","art/snow-pine.webp":"23c1c05c6f","art/snow-sign.webp":"6316bcab49","art/snow-snowman.webp":"b707cce2a1","art/snow-toboggan.webp":"a1df3fa362","art/sound.webp":"a7c22d06a2","art/spring.webp":"71f9e1f122","art/star.webp":"c14501d441","art/sucker.webp":"df2b331e87","art/sunflower.webp":"ac22892d84","art/sweet/hills.webp":"ae5424acf0","art/sweet/sky.webp":"5b2e2ae092","art/sweet/soil.webp":"da42219b5d","art/sweet/top.webp":"9439799221","art/sweet-cane.webp":"b7671a4079","art/sweet-choc.webp":"2c7f3a7fee","art/sweet-cookie.webp":"6dfa3029da","art/sweet-cupcake.webp":"caf35d3542","art/sweet-doughnut.webp":"a5c984755b","art/sweet-gums.webp":"dce76caa52","art/sweet-jelly.webp":"9108c94db8","art/sweet-lolly.webp":"f03ffa1125","art/sweet-men.webp":"b79bf9186d","art/sweet-sign.webp":"db84605827","art/tick.webp":"f5927a7080","art/title.webp":"72dc427f00","art/toadstool.webp":"0acc56ad7e","art/tree.webp":"6f69207924","art/trophy.webp":"1ee8b5ef8e","art/turbo.webp":"302c31caac","art/umbrella-shut.webp":"7144f96f17","art/umbrella.webp":"24bee2e29e","art/w-junk.webp":"45df2d9941","art/w-meadow.webp":"37f565225f","art/w-snow.webp":"e75bb211f6","art/w-sweet.webp":"4e6298216f","art/wheel.webp":"1f85b73110","art/wing.webp":"a813439aa4","icon-180.png":"2b5d287733","icon-192.png":"a9e817471c","js/art.js":"3558f218f5","js/data.js":"fd870d31a4","js/levels.js":"ddb56615e1","js/main.js":"cb099bc738","js/sim.js":"f4ee639333","js/sound.js":"093c7e340d","js/tuned.js":"f4cc807283","js/update.js":"40957da41f","lib/pixi-LICENSE.txt":"5ce7447bc5","lib/pixi.min.js":"f049bd1ae2","lib/planck-LICENSE.txt":"49fd3df949","lib/planck.min.js":"d8969bbbc6","lib/unsafe-eval.min.js":"5bf66e219e","style.css":"756520f4a2"}};
+window.addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' && !location.search.includes('saved')) location.replace('./?saved'); }, true);
+</script>
+<script src="js/update.js?v=40957da41f"></script>
+</body>
+</html>
