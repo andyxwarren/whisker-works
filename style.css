@@ -55,7 +55,7 @@ button{border:0;padding:0;font:inherit;cursor:pointer;-webkit-tap-highlight-colo
 
 .rnd,.big,.act,.item,.pow{background-size:contain!important;background-origin:content-box;box-sizing:border-box;padding:1.4vh}
 .big,.act{padding:2.4vh}
-#tray{touch-action:pan-x;scrollbar-width:none;padding-top:1.5vh}
+#tray{touch-action:none;scrollbar-width:none;padding-top:1.5vh}
 #tray::-webkit-scrollbar{display:none}
 #helpers{display:flex;gap:1.6vh}
 #bHint,#bHow{font-size:6vh;font-weight:bold;color:#5b3a1a;line-height:1;padding:0}
@@ -109,3 +109,7 @@ button{border:0;padding:0;font:inherit;cursor:pointer;-webkit-tap-highlight-colo
 #pows{display:grid;grid-template-columns:repeat(2,auto);gap:1.6vh}
 #tray{left:2vh}
 #ver{font-size:2.4vh;opacity:.7;margin:.8vh 0 0}#update{position:absolute;left:50%;bottom:2vh;transform:translateX(-50%);z-index:60}#update[hidden]{display:none}
+#bays{position:absolute;right:max(2vh,env(safe-area-inset-right));top:17vh;display:flex;flex-direction:column;gap:1.6vh}
+.bay{width:13vh;height:13vh;min-width:44px;min-height:44px;border-radius:3vh;background:#fff8e6;border:.4vh solid #5b3a1a;box-shadow:0 .5vh 0 #5b3a1a;font-size:6vh;font-weight:bold;color:#5b3a1a;position:relative;padding:0}
+.bay.on{background:#ffd84d;transform:scale(1.08)}.bay .pic{position:absolute;right:-1vh;bottom:-1vh;width:6vh;height:6vh}
+#how.short #howText{font-size:4.6vh;text-align:center;min-height:7vh}

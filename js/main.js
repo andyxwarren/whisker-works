@@ -19,8 +19,15 @@
   const S = { screen: 'menu', mode: 'easy', li: 0, level: null, cells: {}, sim: null, views: [], cam: { x: 0, y: 0, s: 60 }, fly: null, acc: 0, bits: [], drag: null };
   // Saved on this device. Every player picture has up to 6 saved games: { who, players: { name: { cur, slots: [{ stars, pow, met, mode, when }] } } }
   const RIDERS = ['hamster', 'fluffy', 'dwarf', 'panda', 'ginger'], POWS = ['glue', 'magnet', 'turbo', 'clock', 'chute', 'extra', 'trophy'], KEY = 'ww-save-1', MAX = 6;
-  const fresh = () => ({ stars: {}, pow: { glue: 3, magnet: 3, turbo: 3, clock: 3, chute: 3, extra: 3, trophy: 1 }, met: {}, mode: 'easy', when: Date.now() });
-  const tidy = g => { const f = fresh(), o = g && typeof g === 'object' ? g : {}, n = { stars: {}, pow: f.pow, met: Object.assign({}, o.met), mode: WW.MODES[o.mode] ? o.mode : 'easy', when: +o.when || Date.now() };
+  const fresh = () => ({ stars: {}, pow: { glue: 3, magnet: 3, turbo: 3, clock: 3, chute: 3, extra: 3, trophy: 1 }, met: {}, mode: 'easy', when: Date.now(), world: 'meadow', bays: {} });
+  // Free play has three bays in every land, and each keeps its machine: a list of [part, turn, column, row], or null for none yet
+  const tidyMachine = (L, m) => {
+    if (!Array.isArray(m)) return null; const n = {}, at = {}, out = [];
+    for (const c of m) { if (!Array.isArray(c)) continue; const [t, r, x, y] = c, k = x + ',' + y; if (!WW.PART[t] || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= L.grid.w || y >= L.grid.h || at[k]) continue; n[t] = (n[t] || 0) + 1; if (n[t] > (t === 'hamster' ? 1 : L.parts[t] || 0)) continue; at[k] = 1; out.push([t, (r | 0) & 3, x, y]); }
+    return n.hamster ? out : null;
+  };
+  const tidy = g => { const f = fresh(), o = g && typeof g === 'object' ? g : {}, n = { stars: {}, pow: f.pow, met: Object.assign({}, o.met), mode: WW.MODES[o.mode] ? o.mode : 'easy', when: +o.when || Date.now(), world: WW.WORLDS.includes(o.world) ? o.world : 'meadow', bays: {} };
+    for (const L of WW.LEVELS) if (L.sandbox && o.bays && o.bays[L.id]) { const b = o.bays[L.id]; n.bays[L.id] = { cur: [0, 1, 2].includes(b.cur) ? b.cur : 0, m: [0, 1, 2].map(i => tidyMachine(L, b.m && b.m[i])) }; }
     for (const k in o.stars || {}) if (/^(easy|medium|hard)[a-z]\d+$/.test(k) && Array.isArray(o.stars[k])) n.stars[k] = [0, 1, 2].map(i => o.stars[k][i] ? 1 : 0); POWS.forEach(p => { if (o.pow && o.pow[p] >= 0) n.pow[p] = Math.min(99, Math.floor(o.pow[p])); }); return n; };
   let store = null; try { store = JSON.parse(lsGet(KEY)); } catch (e) { }
   if (!store || !store.players) { // first time: bring over stars from the sample
@@ -29,12 +36,14 @@
   if (!RIDERS.includes(store.who)) store.who = 'hamster';
   RIDERS.forEach(n => { const p = store.players[n] = store.players[n] || { cur: 0, slots: [] }; p.slots = (Array.isArray(p.slots) ? p.slots : []).slice(0, MAX).map(tidy); if (!p.slots.length) p.slots = [fresh()]; p.cur = Math.max(0, Math.min(p.slots.length - 1, p.cur | 0)); });
   const pl = () => store.players[store.who], me = () => pl().slots[pl().cur], keep = () => { me().when = Date.now(); lsSet(KEY, JSON.stringify(store)); }, snd = WW.snd;
-  WW.rider = () => store.who; S.pow = {}; S.mode = me().mode; S.world = 'meadow'; await WW.loadRider(store.who);
+  WW.rider = () => store.who; S.pow = {}; S.mode = me().mode; await WW.loadRider(store.who);
   const starsIn = (g, w) => Object.keys(g.stars).filter(k => !w || WW.LEVELS.some(L => L.world === w && k.endsWith(L.id) && k.length === S.mode.length + L.id.length && k.startsWith(S.mode))).reduce((n, k) => n + g.stars[k].reduce((a, b) => a + b, 0), 0);
   const wonAny = id => ['easy', 'medium', 'hard'].some(m => (me().stars[m + id] || [0])[0]);
   // Two levels past the furthest one won are always open; the next world opens after 5 wins. Free-play lands open with their world.
   const inWorld = w => WW.LEVELS.filter(L => L.world === w);
   const worldOpen = w => { const i = WW.WORLDS.indexOf(w); return i === 0 || wonAnyIn(w) || inWorld(WW.WORLDS[i - 1]).filter(L => !L.sandbox && wonAny(L.id)).length >= 5; }, wonAnyIn = w => inWorld(w).some(L => wonAny(L.id));
+  const goWorld = w => { S.world = me().world = w; }, lastWorld = () => { S.world = worldOpen(me().world) ? me().world : 'meadow'; }; // back to the land this game was last in
+  lastWorld();
   const levelOpen = L => { if (!worldOpen(L.world)) return false; if (L.sandbox) return true; const ls = inWorld(L.world).filter(x => !x.sandbox); let far = -1; ls.forEach((x, i) => { if (wonAny(x.id)) far = i; }); return ls.indexOf(L) <= far + 2; };
   const W = () => app.screen.width, H = () => app.screen.height;
   const icon = n => WW.icon(n), setBg = (el, n) => { el.style.backgroundImage = `url(${icon(n)})`; };
@@ -46,16 +55,16 @@
   const img = n => `<i class="pic" style="background-image:url(${icon(n)})"></i>`;
   async function menu() {
     S.screen = 'menu'; S.sim = null; clearViews(); WW.hush();
-    ['hud', 'tray', 'bGo', 'acts', 'runBtns', 'win', 'pows', 'meet', 'saves'].forEach(id => show(id, false)); show('menu', true); show('titlePic', true);
+    ['hud', 'tray', 'bGo', 'acts', 'runBtns', 'win', 'pows', 'meet', 'saves', 'bays'].forEach(id => show(id, false)); show('menu', true); show('titlePic', true);
     for (const id of ['players', 'modes', 'worlds', 'levels']) $(id).innerHTML = '';
-    RIDERS.forEach(r => { const b = document.createElement('button'); b.className = 'pl' + (store.who === r ? ' on' : ''); b.style.backgroundImage = `url(art/${r}-calm.webp)`; b.onclick = async () => { if (store.who === r) return saves(); store.who = r; S.mode = me().mode; if (!worldOpen(S.world)) S.world = 'meadow'; lsSet(KEY, JSON.stringify(store)); snd('squeak'); WW.loadRider(r); menu(); }; $('players').appendChild(b); });
+    RIDERS.forEach(r => { const b = document.createElement('button'); b.className = 'pl' + (store.who === r ? ' on' : ''); b.style.backgroundImage = `url(art/${r}-calm.webp)`; b.onclick = async () => { if (store.who === r) return saves(); store.who = r; S.mode = me().mode; lastWorld(); lsSet(KEY, JSON.stringify(store)); snd('squeak'); WW.loadRider(r); menu(); }; $('players').appendChild(b); });
     [['easy', 1], ['medium', 2], ['hard', 3]].forEach(([m, n]) => {
       const b = document.createElement('button'); b.className = 'md' + (S.mode === m ? ' on' : ''); b.innerHTML = img('seed').repeat(n);
       b.onclick = () => { S.mode = me().mode = m; keep(); snd('tap'); menu(); }; $('modes').appendChild(b);
     });
     WW.WORLDS.forEach(w => {
       const open = worldOpen(w), b = document.createElement('button'), all = inWorld(w).length * 3; b.className = 'wd' + (S.world === w ? ' on' : '') + (open ? '' : ' locked'); setBg(b, 'w-' + w);
-      b.innerHTML = open ? `<b>${starsIn(me(), w)}<small>/${all}</small></b>` : img('lock'); b.onclick = () => { if (!open) return snd('no'); snd('tap'); S.world = w; menu(); }; $('worlds').appendChild(b);
+      b.innerHTML = open ? `<b>${starsIn(me(), w)}<small>/${all}</small></b>` : img('lock'); b.onclick = () => { if (!open) return snd('no'); snd('tap'); goWorld(w); keep(); menu(); }; $('worlds').appendChild(b);
     });
     let num = 0;
     WW.LEVELS.forEach((lv, i) => {
@@ -76,9 +85,9 @@
       const d = document.createElement('div'); d.className = 'slot' + (i === pl().cur ? ' on' : ''); const t = new Date(g.when);
       d.innerHTML = `<b>${i + 1}</b>${img('star')}<span>${starsIn(g)}</span><em>${t.toLocaleDateString()} ${t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</em>`;
       const btn = (n, f, cls) => { const b = document.createElement('button'); b.className = 'rnd ' + (cls || ''); if (n) setBg(b, n); else b.innerHTML = '<svg viewBox="0 0 24 24" aria-label="Copy"><rect x="4" y="3" width="11" height="14" rx="2" fill="#fff" stroke="#5b3a1a" stroke-width="2"/><rect x="9" y="7" width="11" height="14" rx="2" fill="#ffd84d" stroke="#5b3a1a" stroke-width="2"/></svg>'; b.onclick = e => { e.stopPropagation(); f(); }; d.appendChild(b); };
-      if (i !== pl().cur) btn('go', () => { pl().cur = i; bin = -1; S.mode = me().mode; S.world = 'meadow'; lsSet(KEY, JSON.stringify(store)); snd('go'); show('saves', false); menu(); }); else btn('tick', () => { bin = -1; show('saves', false); });
+      if (i !== pl().cur) btn('go', () => { pl().cur = i; bin = -1; S.mode = me().mode; lastWorld(); lsSet(KEY, JSON.stringify(store)); snd('go'); show('saves', false); menu(); }); else btn('tick', () => { bin = -1; show('saves', false); });
       if (pl().slots.length < MAX) btn('', () => { bin = -1; pl().slots.push(tidy(JSON.parse(JSON.stringify(g)))); lsSet(KEY, JSON.stringify(store)); snd('place'); saves(); });
-      btn('bin', () => { if (bin !== i) { bin = i; snd('no'); return saves(); } bin = -1; pl().slots.splice(i, 1); if (!pl().slots.length) pl().slots.push(fresh()); if (pl().cur > i || pl().cur >= pl().slots.length) pl().cur = Math.max(0, pl().cur - 1); S.mode = me().mode; lsSet(KEY, JSON.stringify(store)); snd('snap'); menu(); saves(); }, bin === i ? 'sure' : '');
+      btn('bin', () => { if (bin !== i) { bin = i; snd('no'); return saves(); } bin = -1; pl().slots.splice(i, 1); if (!pl().slots.length) pl().slots.push(fresh()); if (pl().cur > i || pl().cur >= pl().slots.length) pl().cur = Math.max(0, pl().cur - 1); S.mode = me().mode; lastWorld(); lsSet(KEY, JSON.stringify(store)); snd('snap'); menu(); saves(); }, bin === i ? 'sure' : '');
       el.appendChild(d);
     });
     show('sNew', pl().slots.length < MAX); $('ver').textContent = window.Update ? Update.about() : '';
@@ -89,7 +98,7 @@
   const files = /github\.io$|^localhost$/.test(location.hostname); show('sOut', files); show('sIn', files);
   $('sOut').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ game: 'whisker-works', save: me() })], { type: 'application/json' })); a.download = 'whisker-works-save.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   $('sIn').onclick = () => $('sFile').click();
-  $('sFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || f.size > 2e5 || pl().slots.length >= MAX) return snd('no'); try { const d = JSON.parse(await f.text()); if (d.game !== 'whisker-works') throw 0; pl().slots.push(tidy(d.save)); pl().cur = pl().slots.length - 1; S.mode = me().mode; lsSet(KEY, JSON.stringify(store)); snd('win'); menu(); saves(); } catch (x) { snd('no'); } };
+  $('sFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || f.size > 2e5 || pl().slots.length >= MAX) return snd('no'); try { const d = JSON.parse(await f.text()); if (d.game !== 'whisker-works') throw 0; pl().slots.push(tidy(d.save)); pl().cur = pl().slots.length - 1; S.mode = me().mode; lastWorld(); lsSet(KEY, JSON.stringify(store)); snd('win'); menu(); saves(); } catch (x) { snd('no'); } };
 
   function drawPows() {
     const el = $('pows'); el.innerHTML = '';
@@ -142,9 +151,22 @@
   function clearViews() { L.parts.removeChildren().forEach(v => v.destroy({ children: true })); S.views = []; S.bits = []; L.fx.clear(); }
 
   // ---------- building ----------
+  const bays = () => S.level.sandbox ? me().bays[S.level.id] = me().bays[S.level.id] || { cur: 0, m: [null, null, null] } : null;
+  function fillGrid() {
+    const b = bays(), m = b && b.m[b.cur]; S.cells = {};
+    if (m) m.forEach(([t, r, x, y]) => { S.cells[x + ',' + y] = { type: t, rot: r }; }); else (S.level.start || []).forEach(c => { S.cells[c.cx + ',' + c.cy] = { type: c.type, rot: c.rot || 0 }; });
+  }
+  function keepMachine() { // as soon as anything on the grid changes
+    const b = bays(); if (!b) return; const now = Object.keys(S.cells).map(k => [S.cells[k].type, S.cells[k].rot, ...k.split(',').map(Number)]);
+    if (JSON.stringify(now) !== JSON.stringify(b.m[b.cur]) && (b.m[b.cur] || now.length > S.level.start.length)) { b.m[b.cur] = now; keep(); drawBays(); }
+  }
+  function drawBays() {
+    const b = bays(), el = $('bays'); show('bays', !!b && S.screen === 'build'); if (!b) return; el.innerHTML = '';
+    b.m.forEach((m, i) => { const e = document.createElement('button'); e.className = 'bay' + (i === b.cur ? ' on' : ''); e.textContent = i + 1; e.setAttribute('aria-label', 'Machine ' + (i + 1)); if (m && m.length > 1) e.insertAdjacentHTML('beforeend', img('build'));
+      e.onclick = () => { if (S.drag || i === b.cur) return; b.cur = i; keep(); snd('tap'); fillGrid(); refreshBuild(); drawBays(); }; el.appendChild(e); });
+  }
   async function startLevel(i) {
-    S.li = i; const lv = WW.LEVELS[i]; await Promise.all([useWorld(lv.world), WW.loadRider(store.who)]); S.world = lv.world; show('titlePic', false); drawLevel(lv); S.cells = {};
-    (lv.start || []).forEach(c => { S.cells[c.cx + ',' + c.cy] = { type: c.type, rot: c.rot || 0 }; }); S.pow = {};
+    S.li = i; const lv = WW.LEVELS[i]; await Promise.all([useWorld(lv.world), WW.loadRider(store.who)]); goWorld(lv.world); keep(); show('titlePic', false); drawLevel(lv); fillGrid(); S.pow = {};
     S.hint = lv.world === 'meadow' && i < 3 && !Object.keys(me().stars).some(k => k.endsWith(lv.id) && me().stars[k][0]); $('bHint').classList.toggle('on', S.hint);
     show('menu', false); build(true); meet(lv);
   }
@@ -160,7 +182,7 @@
   function buildCam() { const q = S.level.grid, s = Math.min(H() * 0.52 / q.h, W() * 0.55 / q.w, H() / 6); return { x: q.x + q.w / 2, y: q.y + q.h / 2 - (H() * 0.09) / s, s }; }
   function build(first) {
     S.screen = 'build'; S.sim = null; clearViews(); WW.hush(); drawGrid(); S.crateViews.forEach(v => { v.visible = true; }); (S.level.boxes || []).forEach((b, i) => { const v = S.boxViews[i]; v.x = b[0]; v.y = -b[1]; v.rotation = 0; });
-    ['hud', 'tray', 'bGo', 'pows', 'helpers'].forEach(id => show(id, true)); ['acts', 'runBtns', 'win', 'menu'].forEach(id => show(id, false)); show('bHelp', true); drawPows();
+    ['hud', 'tray', 'bGo', 'pows', 'helpers'].forEach(id => show(id, true)); ['acts', 'runBtns', 'win', 'menu'].forEach(id => show(id, false)); show('bHelp', true); drawPows(); drawBays();
     const sb = !!S.level.sandbox; setBg($('st0'), sb ? 'crate' : 'goal'); setBg($('st2'), sb ? 'crate' : 'clock'); show('clock', !sb);
     $('clock').textContent = Math.round(S.level.time * WW.MODES[S.mode].timeMul * (S.pow.clock ? 1.5 : 1)); $('clock').classList.remove('late');
     ['st0', 'st1', 'st2'].forEach(id => $(id).classList.remove('on'));
@@ -175,22 +197,40 @@
     const tray = $('tray'); tray.innerHTML = '';
     WW.ORDER.filter(t => S.level.parts[t]).forEach(t => {
       const n = left(t), b = document.createElement('div'); b.className = 'item' + (n ? '' : ' none'); b.dataset.t = t; setBg(b, t); b.innerHTML = `<b>${n}</b>`;
-      b.onpointerdown = e => { if (left(t) > 0) { snd('lift'); beginDrag(e, { type: t, rot: WW.PART[t].rot0 || 0 }, null); } else snd('no'); }; tray.appendChild(b);
+      tray.appendChild(b);
     });
-    $('bGo').classList.toggle('no', !Object.values(S.cells).some(c => c.type === 'hamster'));
+    $('bGo').classList.toggle('no', !Object.values(S.cells).some(c => c.type === 'hamster')); keepMachine();
   }
   const toWorld = (px, py) => ({ x: (px - wc.x) / wc.scale.x, y: -(py - wc.y) / wc.scale.y });
   function cellAt(px, py) { const w = toWorld(px, py), q = S.level.grid, cx = Math.floor(w.x - q.x), cy = Math.floor(w.y - q.y); return cx >= 0 && cy >= 0 && cx < q.w && cy < q.h ? cx + ',' + cy : null; }
+  // The tray: a part comes with the finger at once. When there are more parts than fit, sliding along the tray
+  // scrolls it and the part comes once the finger leaves the top of the tray, however flat the movement.
+  // The browser's own scrolling is off (style.css), because it takes the finger away in the middle of a drag.
+  let slide = null;
+  const pull = (e, t) => { if (left(t) > 0) { snd('lift'); beginDrag(e, { type: t, rot: WW.PART[t].rot0 || 0 }, null); } else snd('no'); };
+  $('tray').addEventListener('pointerdown', e => {
+    if (S.screen !== 'build' || S.drag || slide) return;
+    const tray = $('tray'), item = e.target.closest('.item'), t = item && item.dataset.t;
+    if (tray.scrollWidth <= tray.clientWidth + 2) { if (t) pull(e, t); return; }
+    e.preventDefault(); slide = { id: e.pointerId, t, x: e.clientX, from: tray.scrollLeft, top: tray.getBoundingClientRect().top }; if (t && !left(t)) snd('no');
+  });
+  window.addEventListener('pointermove', e => {
+    if (!slide || e.pointerId !== slide.id) return;
+    if (slide.t && e.clientY < slide.top && S.screen === 'build' && !S.drag) { const t = slide.t; slide = null; if (left(t) > 0) pull(e, t); return; }
+    $('tray').scrollLeft = slide.from + slide.x - e.clientX;
+  });
+  for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, e => { if (slide && e.pointerId === slide.id) slide = null; });
   function beginDrag(e, part, from) {
     e.preventDefault(); const v = WW.partView(part.type, part.rot); v.alpha = 0.9; v.scale.set(1.15); L.parts.addChild(v);
-    S.drag = { part, from, v, sx: e.clientX, sy: e.clientY, moved: !from }; moveDrag(e);
+    S.drag = { id: e.pointerId, part, from, v, sx: e.clientX, sy: e.clientY, moved: !from }; moveDrag(e);
   }
   function moveDrag(e) {
-    const d = S.drag; if (!d) return; if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 10) d.moved = true;
+    const d = S.drag; if (!d || e.pointerId !== d.id) return; if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 10) d.moved = true;
     if (!d.moved) return; const w = toWorld(e.clientX, e.clientY - (e.pointerType === 'touch' ? H() * 0.07 : 0)); d.v.x = w.x; d.v.y = -w.y; d.px = e.clientX; d.py = e.clientY - (e.pointerType === 'touch' ? H() * 0.07 : 0);
   }
-  function endDrag() {
-    const d = S.drag; if (!d) return; S.drag = null;
+  function endDrag(e) {
+    const d = S.drag; if (!d || e.pointerId !== d.id) return; // a second finger or a resting palm changes nothing
+    S.drag = null;
     if (!d.moved) { // a tap on a placed part turns it
       if (WW.PART[d.part.type].rot) { d.part.rot = (d.part.rot + 1) % 4; snd('turn'); } S.cells[d.from] = d.part; return refreshBuild();
     }
@@ -216,7 +256,7 @@
     S.views = S.sim.parts.map(p => { const v = WW.partView(p.type, p.rot); L.parts.addChild(v); v.part = p; return v; });
     S.hv = S.views.find(v => v.part.type === 'hamster'); L.parts.addChild(S.hv); S.mood = { m: 'calm', t: 0 };
     S.crateViews.forEach(v => { v.visible = true; }); $('win').classList.remove('champ');
-    ['tray', 'bGo', 'win', 'pows', 'bHelp'].forEach(id => show(id, false)); S.planI = 0; S.plan = (S.level.plan || S.sim.actions().filter(a => a.kind === 'toggle').map(a => '0.3:' + a.type).join(',')).split(',').filter(Boolean).map(x => ({ t: +x.split(':')[0], k: x.split(':')[1] })); S.vy = 0; ['acts', 'runBtns'].forEach(id => show(id, true)); $('bRetry').classList.remove('pulse');
+    ['tray', 'bGo', 'win', 'pows', 'bHelp', 'bays'].forEach(id => show(id, false)); S.planI = 0; S.plan = (S.level.plan || S.sim.actions().filter(a => a.kind === 'toggle').map(a => '0.3:' + a.type).join(',')).split(',').filter(Boolean).map(x => ({ t: +x.split(':')[0], k: x.split(':')[1] })); S.vy = 0; ['acts', 'runBtns'].forEach(id => show(id, true)); $('bRetry').classList.remove('pulse');
     const acts = $('acts'); acts.innerHTML = ''; S.actEls = {};
     S.sim.actions().forEach(a => {
       const b = document.createElement('button'); b.className = 'act'; setBg(b, a.type); if (a.kind === 'once' || a.kind === 'pop') b.innerHTML = `<b>${a.left}</b>`;
@@ -332,16 +372,18 @@
   $('bHint').onclick = () => { S.hint = !S.hint; $('bHint').classList.toggle('on', S.hint); snd('tap'); };
   // How to play: one level worked through step by step, each page a real picture of the game (made by tools/lab/howshots.mjs)
   const HOW = [["The aim", "Your hamster wants to reach the giant sunflower at the far end of the land. It can't walk there, so you build it a machine to ride."], ["Build", "Parts wait at the bottom. Drag them onto the blue grid, next to your hamster. Parts that touch each other stick together."], ["Make it roll", "Here two frames each hold a wheel, with the hamster in between. Wheels go at the bottom so they touch the ground. Then press the green button."], ["It flopped? Good!", "This one has no wheels, so it just sits there. Nothing is lost. Press the hammer to go back and change your machine, or the orange arrow to try the same one again."], ["Fixed", "With wheels on, it rolls down the hill by itself. Drive through the star crate on the way for an extra star."], ["Stars", "Touch the sunflower and you win. One star for getting there, one for the star crate, and one for beating the clock at the top. Each new star wins a power-up."], ["Parts that push", "On flat ground a machine needs a push. Fans, bottles, bellows and propellers push the way their white arrow points. Tap one on the grid to turn it."], ["Switch it on", "Parts that do something get a round button while you drive. Tap it to switch a fan on or off, pop a balloon or fire a bottle, at the moment you choose."], ["Help", "The blue ? shows a hand pointing at the next move. The mole builds a machine that works. On the left are power-ups: glue stops breaks, the magnet grabs crates, lightning makes engines stronger, the clock gives more time, the umbrella lets you land softly, the cog gives you one more of every part, and the cup doubles your prizes."]];
-  let howI = 0; HOW.forEach((x, i) => { new Image().src = `art/how/${i + 1}.webp`; });
-  function how(i) {
-    howI = Math.max(0, Math.min(HOW.length - 1, i)); show('how', true);
-    $('howT').textContent = (howI + 1) + '. ' + HOW[howI][0]; $('howPic').src = `art/how/${howI + 1}.webp`; $('howText').textContent = HOW[howI][1];
-    $('howDots').innerHTML = HOW.map((x, k) => `<i class="${k === howI ? 'on' : ''}"></i>`).join(''); $('howBack').classList.toggle('off', howI === 0);
+  // The very first time, just three short pages. The rest waits behind the blue ?
+  const FIRST = [["The aim", "Get your hamster to the giant sunflower!"], ["Build", "Drag parts onto the blue grid, next to your hamster."], ["Go!", "Wheels go at the bottom. Press the green button."]];
+  let howI = 0, pages = HOW; HOW.forEach((x, i) => { new Image().src = `art/how/${i + 1}.webp`; });
+  function how(i, which) {
+    if (which) pages = which; howI = Math.max(0, Math.min(pages.length - 1, i)); show('how', true); $('how').classList.toggle('short', pages === FIRST);
+    $('howT').textContent = (howI + 1) + '. ' + pages[howI][0]; $('howPic').src = `art/how/${howI + 1}.webp`; $('howText').textContent = pages[howI][1];
+    $('howDots').innerHTML = pages.map((x, k) => `<i class="${k === howI ? 'on' : ''}"></i>`).join(''); $('howBack').classList.toggle('off', howI === 0);
   }
   const howClose = () => { show('how', false); lsSet('ww-how-2', '1'); };
   setBg($('howNext'), 'go'); setBg($('howBack'), 'go');
-  $('howNext').onclick = () => { snd('tap'); if (howI === HOW.length - 1) howClose(); else how(howI + 1); }; $('howBack').onclick = () => { snd('tap'); how(howI - 1); };
-  $('howX').onclick = () => { snd('tap'); howClose(); }; $('bHow').onclick = () => { snd('tap'); how(0); };
+  $('howNext').onclick = () => { snd('tap'); if (howI === pages.length - 1) howClose(); else how(howI + 1); }; $('howBack').onclick = () => { snd('tap'); how(howI - 1); };
+  $('howX').onclick = () => { snd('tap'); howClose(); }; $('bHow').onclick = () => { snd('tap'); how(0, HOW); };
   WW.S = S; WW.go = go; WW.startLevel = startLevel; WW.build = build; WW.menu = menu;
-  drawLevel(WW.LEVELS[0]); S.cam = { x: 8, y: 5, s: H() / 16 }; WW.save = () => store; await menu(); if (!lsGet('ww-how-2')) how(0); window.done = true;
+  drawLevel(WW.LEVELS[0]); S.cam = { x: 8, y: 5, s: H() / 16 }; WW.save = () => store; await menu(); if (!lsGet('ww-how-2')) how(0, FIRST); window.done = true;
 })();
